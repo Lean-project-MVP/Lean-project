@@ -1,0 +1,29 @@
+services:
+  backend:
+    build:
+      context: .
+      target: api
+    environment:
+      LEAN_JWT_SECRET: ${LEAN_JWT_SECRET:?Set LEAN_JWT_SECRET in .env}
+    volumes:
+      - lean_data:/data
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      target: web
+    environment:
+      LEAN_SITE_ADDRESS: ${LEAN_SITE_ADDRESS:?Set LEAN_SITE_ADDRESS in .env}
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+volumes:
+  lean_data:
+  caddy_data:
+  caddy_config:
