@@ -115,3 +115,6 @@
   justify-content: flex-end;
   gap: 12px;
 }
+.block { border-top: 1px solid #dfe4ec; padding: 16px 0; }
+.blockHeader { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.block .taskList { margin-bottom: 12px; }

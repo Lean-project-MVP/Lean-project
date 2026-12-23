@@ -1,4 +1,4 @@
-export type TaskStatus = 'in_progress' | 'not_started' | 'unassigned' | 'review'
+export type TaskStatus = 'in_progress' | 'not_started' | 'unassigned' | 'review' | 'rp_review' | 'rework' | 'done'
 export type TaskDeadline = 'overdue' | 'week' | 'later'
 export type TaskScope = 'my' | 'department'
 
@@ -10,6 +10,7 @@ export interface Assignee {
 export interface Task {
   id: string
   title: string
+  blockName?: string
   description: string
   projectName: string
   status: TaskStatus

@@ -6,5 +6,6 @@ export function useProjectDetails(id: string) {
     queryKey: ['project', id],
     queryFn: () => fetchProjectDetails(id),
     enabled: !!id,
+    refetchInterval: 10000,
   })
 }

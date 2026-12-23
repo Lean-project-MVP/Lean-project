@@ -7,6 +7,7 @@ export function useProjects(query: ProjectsQuery) {
     queryKey: ['projects', query],
     queryFn: () => fetchProjects(query),
     placeholderData: keepPreviousData,
+    refetchInterval: 10000,
   })
 }
 

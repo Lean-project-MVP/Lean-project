@@ -1,6 +1,9 @@
+import { mockMode, demoUser } from '../../shared/api/mode'
+import { apiSend } from '../../shared/api/client'
 import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
-import { Button, Dropdown, Input, Pagination, Select } from 'antd'
+import { useQueryClient } from '@tanstack/react-query'
+import { Alert, Button, Dropdown, Input, Pagination, Select, Modal, Form, message } from 'antd'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue'
 import { useTemplateCategories, useTemplates } from './hooks'
@@ -25,7 +28,7 @@ function TemplateCard({ template }: { template: Template }) {
       <div className={styles.cardBody}>
         <h3 className={styles.cardTitle}>{template.name}</h3>
         <p className={styles.cardDescription}>{template.description}</p>
-        <p className={styles.cardTasks}>Содержит {tasksLabel(template.tasksCount)}</p>
+        <p className={styles.cardTasks}>Содержит {tasksLabel(template.tasksCount)}{template.blocks?.length ? ` · Блоков: ${template.blocks.length}` : ""}</p>
         <StatusBadge label={meta.label} tone={meta.tone} />
       </div>
       <div className={styles.cardFooter}>
@@ -33,10 +36,11 @@ function TemplateCard({ template }: { template: Template }) {
         <Dropdown
           menu={{
             items: [
-              { key: 'edit', label: 'Редактировать' },
-              { key: 'copy', label: 'Дублировать' },
-              { key: 'delete', label: 'Удалить', danger: true },
+              { key: 'edit', label: 'Редактировать', disabled: !mockMode && (!(demoUser()?.role === 'Эксперт РЦК' && template.status !== 'published' || demoUser()?.role === 'Методолог' && template.status === 'draft')) },
+              { key: 'copy', label: 'Дублировать', disabled: true },
+              { key: 'delete', label: 'Удалить', danger: true, disabled: true },
             ],
+            onClick: ({key}) => { if (key === 'edit') navigate(`/templates/${template.id}`) },
           }}
           trigger={['click']}
         >
@@ -48,6 +52,10 @@ function TemplateCard({ template }: { template: Template }) {
 }
 
 export function TemplatesPage() {
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const [createOpen, setCreateOpen] = useState(false)
+  const [creating, setCreating] = useState(false)
   const [search, setSearch] = useState('')
   const [categoryId, setCategoryId] = useState<string>()
   const [status, setStatus] = useState<TemplateStatus>()
@@ -55,7 +63,7 @@ export function TemplatesPage() {
 
   const debouncedSearch = useDebouncedValue(search)
 
-  const { data, isFetching, isError } = useTemplates({
+  const { data, isFetching, isError, error, refetch } = useTemplates({
     search: debouncedSearch || undefined,
     categoryId,
     status,
@@ -69,13 +77,20 @@ export function TemplatesPage() {
       <div className={styles.header}>
         <div>
           <h1 className={styles.title}>Библиотека шаблонов</h1>
-          <p className={styles.subtitle}>Готовые шаблоны проектов с набором задач и ролей</p>
+          <p className={styles.subtitle}>Методологии, блоки и задачи проектов</p>
         </div>
-        <Button type="primary" size="large">
+        <Button disabled={mockMode || !['Эксперт РЦК','Методолог'].includes(demoUser()?.role??'')} onClick={()=>setCreateOpen(true)} type="primary" size="large">
           + Создать шаблон
         </Button>
       </div>
 
+      <Modal title="Создать шаблон" open={createOpen} onCancel={()=>setCreateOpen(false)} footer={null} destroyOnHidden>
+        <Form layout="vertical" onFinish={async (values: {name:string;description?:string})=>{setCreating(true);try {const t=await apiSend<{id:number}>('POST','/templates',values);void queryClient.invalidateQueries({queryKey:['templates']});setCreateOpen(false);navigate(`/templates/${t.id}`)}catch(e){message.error(String(e))}finally{setCreating(false)}}}>
+          <Form.Item name="name" label="Название" rules={[{required:true,whitespace:true}]}><Input /></Form.Item>
+          <Form.Item name="description" label="Описание"><Input.TextArea /></Form.Item>
+          <Button type="primary" htmlType="submit" loading={creating}>Создать</Button>
+        </Form>
+      </Modal>
       <div className={styles.filters}>
         <Input
           className={styles.search}
@@ -89,7 +104,7 @@ export function TemplatesPage() {
         />
         <Select
           className={styles.select}
-          placeholder="Все категории"
+          disabled={!mockMode} placeholder="Все категории"
           allowClear
           value={categoryId}
           onChange={(v) => {
@@ -114,7 +129,7 @@ export function TemplatesPage() {
         />
       </div>
 
-      {isError && <p>Не удалось загрузить шаблоны. Попробуйте обновить страницу.</p>}
+      {isError && <Alert showIcon type="error" message={error?.message ?? "Не удалось загрузить данные"} action={<Button size="small" onClick={() => void refetch()}>Повторить</Button>} />}
 
       {data && data.items.length === 0 && !isFetching && <p>Шаблоны не найдены</p>}
 

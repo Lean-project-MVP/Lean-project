@@ -12,7 +12,7 @@ export function useTemplateDetails(id: string) {
 }
 
 export function useRoles() {
-  return useQuery({ queryKey: ['roles'], queryFn: fetchRoles })
+  return useQuery({ queryKey: ['template-departments'], queryFn: fetchRoles })
 }
 
 export function useSaveTemplate(id: string) {

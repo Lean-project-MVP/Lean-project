@@ -5,6 +5,7 @@ export const STATUS_META: Record<
   { label: string; tone: 'green' | 'gray' }
 > = {
   published: { label: 'Опубликован', tone: 'green' },
+  review: { label: 'На проверке у эксперта', tone: 'gray' },
   draft: { label: 'Черновик', tone: 'gray' },
 }
 

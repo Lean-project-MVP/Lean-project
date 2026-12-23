@@ -1,3 +1,4 @@
+import { mockMode } from '../../shared/api/mode'
 import { Button, Form, Input, Modal, Select } from 'antd'
 import { useEmployeeRoles, useEnterprises } from './hooks'
 import type { NewEmployee } from './types'
@@ -59,7 +60,8 @@ export function AddEmployeeModal({ open, loading, onCancel, onSubmit }: Props) {
               options={roles?.map((r) => ({ value: r, label: r }))}
             />
           </Form.Item>
-          <Form.Item
+          {!mockMode && <><Form.Item name="enterpriseId" label="Завод" rules={[{required:true}]}><Select options={enterprises?.map(e=>({value:e.id,label:e.name}))}/></Form.Item><Form.Item name="department" label="Отдел" dependencies={["role"]} rules={[({getFieldValue})=>({validator:(_,v)=>["Начальник отдела","Сотрудник"].includes(getFieldValue("role"))&&!v?.trim()?Promise.reject(new Error("Укажите отдел")):Promise.resolve()})]}><Input/></Form.Item><Form.Item name="password" label="Начальный пароль" rules={[{required:true,min:10}]}><Input.Password/></Form.Item></>}
+          {mockMode && <Form.Item
             name="departmentId"
             label="Отдел"
             rules={[{ required: true, message: 'Выберите отдел' }]}
@@ -71,7 +73,7 @@ export function AddEmployeeModal({ open, loading, onCancel, onSubmit }: Props) {
                 options: e.departments.map((d) => ({ value: d.id, label: d.name })),
               }))}
             />
-          </Form.Item>
+          </Form.Item>}
         </div>
       </Form>
     </Modal>

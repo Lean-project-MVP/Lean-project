@@ -22,7 +22,7 @@ interface Props {
 
 export function SelectTemplateModal({ open, loading, onCancel, onApply }: Props) {
   const [selectedId, setSelectedId] = useState<string>()
-  const { data, isLoading, isError } = useTemplates({ page: 1, pageSize: 50 })
+  const { data, isLoading, isError } = useTemplates({ page: 1, pageSize: 50, status: 'published' })
 
   return (
     <Modal

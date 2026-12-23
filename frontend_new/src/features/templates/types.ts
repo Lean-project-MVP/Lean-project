@@ -1,4 +1,4 @@
-export type TemplateStatus = 'published' | 'draft'
+export type TemplateStatus = 'published' | 'draft' | 'review'
 
 export interface TemplateCategory {
   id: string
@@ -12,6 +12,8 @@ export interface Template {
   status: TemplateStatus
   category: TemplateCategory
   tasksCount: number
+  blocks?: string[]
+  creatorId?: number
 }
 
 export interface TemplatesQuery {

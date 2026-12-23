@@ -4,7 +4,7 @@ export interface NotificationSettings {
   weekly: boolean
 }
 
-export type UserRole = 'employee' | 'head'
+export type UserRole = 'employee' | 'head' | 'rp' | 'admin' | 'expert' | 'methodologist'
 
 export interface Profile {
   fullName: string

@@ -1,7 +1,8 @@
+import { demoUser, mockMode, homePath } from '../../shared/api/mode'
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Alert, Button, Form, Input, message } from 'antd'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { login } from './api'
 import { getToken, setToken } from './authStorage'
 import type { LoginPayload } from './types'
@@ -9,6 +10,7 @@ import styles from './LoginPage.module.css'
 
 export function LoginPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const location = useLocation()
   const [error, setError] = useState<string>()
 
@@ -16,15 +18,17 @@ export function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: login,
-    onSuccess: ({ token }) => {
+    onSuccess: ({ token, user }) => {
+      if(user)localStorage.setItem("lean_v02_user",JSON.stringify(user))
+      queryClient.clear()
       setToken(token)
-      navigate(from, { replace: true })
+      navigate(mockMode?from:homePath(), { replace: true })
     },
-    onError: () => setError('Неверный логин или пароль'),
+    onError: (e) => setError(e.message),
   })
 
   // уже вошли: на страницу входа не пускаем
-  if (getToken()) return <Navigate to="/projects" replace />
+  if (mockMode ? getToken() === 'mock-token' : demoUser()) return <Navigate to={homePath()} replace />
 
   return (
     <div className={styles.page}>

@@ -6,6 +6,7 @@ export interface TemplateTask {
   description?: string
   role: string
   dueDays?: number
+  blockName?: string
 }
 
 export interface TemplateDetails extends Template {
@@ -15,4 +16,5 @@ export interface TemplateDetails extends Template {
 export interface SaveTemplatePayload {
   tasks: TemplateTask[]
   status?: TemplateStatus
+  blocks?: string[]
 }

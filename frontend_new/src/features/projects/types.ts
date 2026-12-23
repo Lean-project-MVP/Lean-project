@@ -1,4 +1,4 @@
-export type ProjectStatus = 'in_progress' | 'review' | 'done' | 'overdue'
+export type ProjectStatus = 'in_progress' | 'review' | 'done' | 'overdue' | 'draft'
 
 export interface Factory {
   id: string

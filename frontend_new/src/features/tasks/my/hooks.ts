@@ -7,6 +7,7 @@ export function useMyTasks(query: MyTasksQuery) {
     queryKey: ['my-tasks', query],
     queryFn: () => fetchMyTasks(query),
     placeholderData: keepPreviousData,
+    refetchInterval: 10000,
   })
 }
 
@@ -14,6 +15,6 @@ export function useCompleteMyTask() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: completeMyTask,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['my-tasks'] }),
+    onSuccess: async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ['my-tasks'] }), queryClient.invalidateQueries({ queryKey: ['tasks'] })]) },
   })
 }

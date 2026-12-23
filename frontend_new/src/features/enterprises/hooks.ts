@@ -11,6 +11,7 @@ export function useEmployees(query: EmployeesQuery) {
     queryKey: ['employees', query],
     queryFn: () => fetchEmployees(query),
     placeholderData: keepPreviousData,
+    refetchInterval: 10000,
   })
 }
 
@@ -22,6 +23,6 @@ export function useAddEmployee() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: addEmployee,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['employees'] }),
+    onSuccess: async () => {await queryClient.invalidateQueries({queryKey:['employees']});await queryClient.invalidateQueries({queryKey:['enterprises']})},
   })
 }

@@ -1,6 +1,7 @@
+import { demoUser, mockMode } from '../../shared/api/mode'
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
-import { Button, DatePicker, Dropdown, Input, Progress, Select, Table, message } from 'antd'
+import { Alert, Button, DatePicker, Dropdown, Input, Progress, Select, Table, message } from 'antd'
 import type { TableColumnsType } from 'antd'
 import dayjs from 'dayjs'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
@@ -11,7 +12,7 @@ import { SelectTemplateModal } from './SelectTemplateModal'
 import type { Project, ProjectStatus } from './types'
 import styles from './ProjectsPage.module.css'
 
-const formatDate = (d: string) => dayjs(d).format('DD.MM.YYYY')
+const formatDate = (d: string) => d ? dayjs(d).format('DD.MM.YYYY') : '—'
 
 const columns: TableColumnsType<Project> = [
   {
@@ -56,12 +57,12 @@ const columns: TableColumnsType<Project> = [
   {
     title: '',
     width: 56,
-    render: () => (
+    render: (_, p) => (
       <Dropdown
         menu={{
           items: [
-            { key: 'open', label: 'Открыть' },
-            { key: 'edit', label: 'Редактировать' },
+            { key: 'open', label: <Link to={`/projects/${p.id}`}>Открыть</Link> },
+            { key: 'edit', label: 'Редактировать', disabled: true },
           ],
         }}
         trigger={['click']}
@@ -82,7 +83,7 @@ export function ProjectsPage() {
 
   const debouncedSearch = useDebouncedValue(search)
 
-  const { data, isFetching, isError } = useProjects({
+  const { data, isFetching, isError, error, refetch } = useProjects({
     search: debouncedSearch || undefined,
     status,
     factoryId,
@@ -103,7 +104,7 @@ export function ProjectsPage() {
           setTemplateModalOpen(false)
           setPage(1)
         },
-        onError: () => message.error('Не удалось создать проект'),
+        onError: (e) => message.error(e.message),
       },
     )
   }
@@ -115,7 +116,7 @@ export function ProjectsPage() {
           <h1 className={styles.title}>Мои проекты</h1>
           <p className={styles.subtitle}>Список проектов на вашем заводе</p>
         </div>
-        <Button type="primary" size="large" onClick={() => setTemplateModalOpen(true)}>
+        <Button disabled={!mockMode && demoUser()?.role !== 'РП'} type="primary" size="large" onClick={() => setTemplateModalOpen(true)}>
           + Создать проект
         </Button>
       </div>
@@ -172,7 +173,7 @@ export function ProjectsPage() {
         </div>
       </div>
 
-      {isError && <p>Не удалось загрузить проекты. Попробуйте обновить страницу.</p>}
+      {isError && <Alert showIcon type="error" message={error?.message ?? "Не удалось загрузить данные"} action={<Button size="small" onClick={() => void refetch()}>Повторить</Button>} />}
 
       <Table<Project>
         rowKey="id"

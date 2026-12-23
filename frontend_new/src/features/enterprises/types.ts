@@ -29,6 +29,9 @@ export interface EmployeesQuery {
 }
 
 export interface NewEmployee {
+  password?: string
+  enterpriseId?: string
+  department?: string
   fullName: string
   email: string
   role: string

@@ -1,8 +1,12 @@
+import { deadlineLabel } from '../../shared/ui/deadline'
+import { apiGet,apiSend,apiDownload } from '../../shared/api/client'
+import { useQueryClient } from '@tanstack/react-query'
+import { Space } from 'antd'
+import type { RawTask } from '../../shared/api/adapters'
 import { useProfile } from '../profile/hooks'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Button, Dropdown, Input, Modal, Pagination, Select, Tabs, message } from 'antd'
-import dayjs from 'dayjs'
+import { Alert, Button, Dropdown, Input, Modal, Pagination, Select, Tabs, message } from 'antd'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue'
 import { useAssignees, useAssignTask, useTasks } from './hooks'
@@ -15,10 +19,13 @@ const STATUS_META: Record<
   TaskStatus,
   { label: string; tone: 'green' | 'yellow' | 'gray' | 'red' }
 > = {
+  done: { label: "Выполнено", tone: "gray" },
   in_progress: { label: 'В работе', tone: 'green' },
   not_started: { label: 'Не начато', tone: 'gray' },
   unassigned: { label: 'Не назначен', tone: 'red' },
-  review: { label: 'На проверке', tone: 'yellow' },
+  review: { label: 'На проверке у начальника', tone: 'yellow' },
+  rp_review: { label: 'На проверке у РП', tone: 'yellow' },
+  rework: { label: 'На доработке', tone: 'yellow' },
 }
 
 const DEADLINE_OPTIONS: Array<{ value: TaskDeadline; label: string }> = [
@@ -35,35 +42,36 @@ interface CardProps {
 function TaskCard({ task, onAssign }: CardProps) {
   const meta = STATUS_META[task.status]
   const unassigned = task.assignee === null
+  const qc=useQueryClient()
+  const review=async(status:string)=>{try{await apiSend('PATCH',`/tasks/${task.id}/status`,{status});message.success('Сохранено');await qc.invalidateQueries({queryKey:['tasks']});await qc.invalidateQueries({queryKey:['my-tasks']})}catch(e){message.error((e as Error).message)}}
+  const open=async()=>{try{const t=await apiGet<RawTask>(`/tasks/${task.id}`);Modal.info({title:t.name,content:<div><p>{t.description}</p>{t.files?.map(f=><Button key={f.id} type="link" onClick={()=>void apiDownload(`/tasks/${t.id}/files/${f.id}`,f.name).catch(e=>message.error(e.message))}>{f.name}</Button>)}</div>})}catch(e){message.error((e as Error).message)}}
 
   return (
     <div className={styles.card}>
       <div>
         <div className={styles.cardTitle}>{task.title}</div>
         <div className={styles.cardDescription}>{task.description}</div>
-        <div className={styles.cardProject}>Проект: {task.projectName}</div>
+        <div className={styles.cardProject}>Проект: {task.projectName}{task.blockName? " · "+task.blockName:""}</div>
       </div>
       <div className={styles.center}>
         <StatusBadge label={meta.label} tone={meta.tone} />
       </div>
-      <div className={styles.center}>До {dayjs(task.dueDate).format('DD.MM.YYYY')}</div>
+      <div className={styles.center}>{deadlineLabel(task.dueDate,task.status==='done')}</div>
       <div className={styles.center}>{task.assignee?.name ?? ''}</div>
       <div className={styles.center}>
-        {unassigned ? (
-          <Button onClick={() => onAssign(task)}>Назначить</Button>
+        {(unassigned || task.status==='not_started') ? (
+          <Button onClick={() => onAssign(task)}>Переназначить</Button>
         ) : (
-          <Button onClick={() => message.info('Страница задачи пока не реализована')}>
-            Открыть
-          </Button>
+          <Space wrap><Button onClick={()=>void open()}>Открыть</Button>{task.status==='review'&&<><Button onClick={()=>void review('На проверке у РП')}>Передать РП</Button><Button onClick={()=>void review('В работе')}>Вернуть</Button></>}</Space>
         )}
       </div>
       <Dropdown
         menu={{
           items: [
             { key: 'open', label: 'Открыть' },
-            { key: 'edit', label: 'Редактировать' },
+            { key: 'edit', label: 'Переназначить', disabled: !['unassigned','not_started'].includes(task.status) },
           ],
-          onClick: () => message.info('Пока не реализовано'),
+          onClick: ({key}) => key==='open' ? void open() : onAssign(task),
         }}
         trigger={['click']}
       >
@@ -90,7 +98,7 @@ export function TasksPage({ scope }: { scope: TaskScope }) {
 
   const debouncedSearch = useDebouncedValue(search)
 
-  const { data, isFetching, isError } = useTasks({
+  const { data, isFetching, isError, error, refetch } = useTasks({
     scope,
     search: debouncedSearch || undefined,
     status,
@@ -116,7 +124,7 @@ export function TasksPage({ scope }: { scope: TaskScope }) {
           message.success('Исполнитель назначен')
           closeAssignModal()
         },
-        onError: () => message.error('Не удалось назначить исполнителя'),
+        onError: (e) => message.error(e.message),
       },
     )
   }
@@ -131,13 +139,7 @@ export function TasksPage({ scope }: { scope: TaskScope }) {
   ...(isHead ? [{ key: 'department', label: 'Задачи отдела' }] : []),
 ]}
         tabBarExtraContent={
-          <Button
-            type="primary"
-            size="large"
-            onClick={() => message.info('Создание задачи пока не реализовано')}
-          >
-            + Создать задачу
-          </Button>
+          <></>
         }
       />
 
@@ -194,7 +196,7 @@ export function TasksPage({ scope }: { scope: TaskScope }) {
         </div>
       </div>
 
-      {isError && <p>Не удалось загрузить задачи. Попробуйте обновить страницу.</p>}
+      {isError && <Alert showIcon type="error" message={error?.message ?? "Не удалось загрузить данные"} action={<Button size="small" onClick={() => void refetch()}>Повторить</Button>} />}
       {data && data.items.length === 0 && !isFetching && <p>Задачи не найдены</p>}
 
       <div className={styles.list} style={{ opacity: isFetching ? 0.6 : 1 }}>

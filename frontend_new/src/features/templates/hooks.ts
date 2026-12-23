@@ -7,6 +7,7 @@ export function useTemplates(query: TemplatesQuery) {
     queryKey: ['templates', query],
     queryFn: () => fetchTemplates(query),
     placeholderData: keepPreviousData,
+    refetchInterval: 10000,
   })
 }
 

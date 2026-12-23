@@ -1,3 +1,4 @@
+import { mockMode } from '../../shared/api/mode'
 import { useState } from 'react'
 import { Avatar, Button, Switch, Tabs, message } from 'antd'
 import { EditProfileModal } from './EditProfileModal'
@@ -47,6 +48,7 @@ export function ProfilePage() {
 
   return (
     <div className={styles.page}>
+      {!mockMode && <p>Профиль из базы данных. Редактирование настроек пока недоступно.</p>}
       <div className={styles.left}>
         <div className={styles.user}>
           <Avatar size={96} className={styles.avatar}>
@@ -59,7 +61,7 @@ export function ProfilePage() {
           </div>
         </div>
 
-        <Button className={styles.editButton} onClick={() => setEditOpen(true)}>
+        <Button disabled={!mockMode} className={styles.editButton} onClick={() => setEditOpen(true)}>
           Изменить профиль
         </Button>
 
@@ -88,7 +90,7 @@ export function ProfilePage() {
       <section className={`${styles.card} ${styles.notifications}`}>
         <div className={styles.notificationsHeader}>
           <span>Уведомления</span>
-          <Switch
+          <Switch disabled={!mockMode}
             checked={allOn}
             loading={updateNotifications.isPending}
             onChange={(on) => saveNotifications({ tasks: on, projects: on, weekly: on })}
@@ -97,7 +99,7 @@ export function ProfilePage() {
         {NOTIFICATION_ITEMS.map((item) => (
           <div key={item.key} className={styles.notificationRow}>
             <span>{item.label}</span>
-            <Switch
+            <Switch disabled={!mockMode}
               checked={notifications[item.key]}
               onChange={(on) => saveNotifications({ ...notifications, [item.key]: on })}
             />
