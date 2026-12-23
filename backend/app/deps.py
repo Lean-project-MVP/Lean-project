@@ -1,20 +1,21 @@
-from fastapi import Header, HTTPException, Depends
+from fastapi import HTTPException, Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from app import models
 from app.database import get_db
+from app.security import token_user
+import jwt
+bearer = HTTPBearer(auto_error=False)
 
-
-def get_current_user(
-    db: Session = Depends(get_db),
-    x_user_id: int = Header(..., alias="X-User-Id"),
-) -> models.User:
-    """ВРЕМЕННО для разработки. Позже заменим на JWT, логика ролей останется."""
-    user = db.query(models.User).filter(models.User.id == x_user_id).first()
-    if not user:
-        raise HTTPException(status_code=401, detail="Пользователь не найден")
+def get_current_user(db: Session = Depends(get_db), auth: HTTPAuthorizationCredentials = Depends(bearer)) -> models.User:
+    try:
+        if not auth: raise ValueError()
+        user = db.get(models.User, token_user(auth.credentials))
+        if not user or not user.active: raise ValueError()
+    except (ValueError, jwt.PyJWTError):
+        raise HTTPException(401, "Войдите в систему", headers={"WWW-Authenticate":"Bearer"})
     return user
-
 
 def require_role(user: models.User, *allowed: models.UserRole):
     if user.role not in allowed:
-        raise HTTPException(status_code=403, detail="Нет доступа к этому действию")
+        raise HTTPException(403, "Нет доступа к этому действию")

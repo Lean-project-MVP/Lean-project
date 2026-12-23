@@ -45,3 +45,5 @@ __pycache__/
 .env.local
 .env.*.local
 *.tsbuildinfo
+
+.jwt-secret
