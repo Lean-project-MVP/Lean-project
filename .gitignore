@@ -32,3 +32,5 @@ env/
 *.db
 *.sqlite
 *.sqlite3
+
+.jwt-secret

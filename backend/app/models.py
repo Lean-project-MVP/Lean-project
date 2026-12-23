@@ -1,10 +1,11 @@
-from sqlalchemy import Column, Integer, String, ForeignKey, Date, Enum
+from sqlalchemy import Column, Integer, String, ForeignKey, Date, Enum, LargeBinary, Boolean, JSON
 from sqlalchemy.orm import relationship
 from app.database import Base
 import enum
 
 
 class UserRole(str, enum.Enum):
+    METHODOLOGIST = "Методолог"
     EXPERT_RCK = "Эксперт РЦК"
     ADMIN = "Администратор"
     RP = "РП"
@@ -22,7 +23,9 @@ class TaskStatus(str, enum.Enum):
     UNASSIGNED = "Не назначено"
     NOT_STARTED = "Не начато"
     IN_PROGRESS = "В работе"
-    UNDER_REVIEW = "На проверке"
+    UNDER_REVIEW = "На проверке у начальника отдела"
+    RP_REVIEW = "На проверке у РП"
+    REWORK = "На доработке"
     DONE = "Выполнено"
 
 
@@ -39,6 +42,8 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     full_name = Column(String)
     email = Column(String, unique=True, index=True)
+    active = Column(Boolean, default=True, nullable=False)
+    password_hash = Column(String, nullable=True)
     role = Column(Enum(UserRole))
     department = Column(String, nullable=True)
     enterprise_id = Column(Integer, ForeignKey("enterprises.id"))
@@ -51,8 +56,9 @@ class Template(Base):
     name = Column(String)
     description = Column(String, nullable=True)
     status = Column(String, default="Черновик")
+    blocks = Column(JSON, default=lambda: ["Основной блок"], nullable=False)
     creator_id = Column(Integer, ForeignKey("users.id"))
-    tasks = relationship("TemplateTask", back_populates="template", cascade="all, delete-orphan")
+    tasks = relationship("TemplateTask", back_populates="template", cascade="all, delete-orphan", order_by="TemplateTask.id")
 
 
 class TemplateTask(Base):
@@ -61,7 +67,8 @@ class TemplateTask(Base):
     template_id = Column(Integer, ForeignKey("templates.id"))
     name = Column(String)
     description = Column(String, nullable=True)
-    target_role = Column(String)
+    block_name = Column(String, default="Основной блок", nullable=False)
+    target_department = Column(String)
     duration_days = Column(Integer, default=1)
     template = relationship("Template", back_populates="tasks")
 
@@ -71,12 +78,13 @@ class Project(Base):
     id = Column(Integer, primary_key=True, index=True)
     template_id = Column(Integer, ForeignKey("templates.id"))
     name = Column(String)
+    description = Column(String, nullable=True)
     enterprise_id = Column(Integer, ForeignKey("enterprises.id"))
     rp_id = Column(Integer, ForeignKey("users.id"))
     status = Column(Enum(ProjectStatus), default=ProjectStatus.DRAFT)
     start_date = Column(Date, nullable=True)
     plan_end_date = Column(Date, nullable=True)
-    tasks = relationship("ProjectTask", back_populates="project", cascade="all, delete-orphan")
+    tasks = relationship("ProjectTask", back_populates="project", cascade="all, delete-orphan", order_by="ProjectTask.id")
     enterprise = relationship("Enterprise")
     rp = relationship("User", foreign_keys=[rp_id])
 
@@ -87,11 +95,21 @@ class ProjectTask(Base):
     project_id = Column(Integer, ForeignKey("projects.id"))
     name = Column(String)
     description = Column(String, nullable=True)
-    target_role = Column(String)
+    block_name = Column(String, default="Основной блок", nullable=False)
+    target_department = Column(String)
     assigned_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     plan_start = Column(Date, nullable=True)
     plan_end = Column(Date, nullable=True)
     fact_end = Column(Date, nullable=True)
     status = Column(Enum(TaskStatus), default=TaskStatus.UNASSIGNED)
     project = relationship("Project", back_populates="tasks")
+    files = relationship("Artifact", back_populates="task", cascade="all, delete-orphan")
     assigned_user = relationship("User", foreign_keys=[assigned_user_id])
+
+class Artifact(Base):
+    __tablename__ = 'artifacts'
+    id = Column(Integer, primary_key=True)
+    task_id = Column(Integer, ForeignKey('project_tasks.id'), nullable=False)
+    name = Column(String, nullable=False)
+    content = Column(LargeBinary, nullable=False)
+    task = relationship('ProjectTask', back_populates='files')
