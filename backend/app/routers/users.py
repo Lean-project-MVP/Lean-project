@@ -23,6 +23,15 @@ def create_user(
     current_user: models.User = Depends(get_current_user),
 ):
     require_role(current_user, models.UserRole.ADMIN)
+    if data.role not in (models.UserRole.METHODOLOGIST.value,models.UserRole.RP.value,models.UserRole.DEPT_HEAD.value,models.UserRole.EMPLOYEE.value) or not db.get(models.Enterprise,data.enterprise_id):
+        raise HTTPException(422,"Проверьте завод и роль")
+    if not data.password:
+        raise HTTPException(422,"Укажите начальный пароль")
+    from app.routers.extras import validate_employee
+    validate_employee(data, db)
+    data.email = data.email.strip().lower()
+    if db.query(models.User).filter_by(email=data.email).first():
+        raise HTTPException(409,"Email уже зарегистрирован")
     try:
         user = crud.create_user(db, data)
     except ValueError:

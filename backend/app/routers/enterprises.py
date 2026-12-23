@@ -53,6 +53,7 @@ def read_enterprise_users(
     if current_user.role == models.UserRole.DEPT_HEAD:
         if enterprise_id != current_user.enterprise_id:
             raise HTTPException(403, "Чужой завод")
+        if not current_user.department: raise HTTPException(403, "Отдел не указан")
         department = current_user.department
     elif current_user.role == models.UserRole.RP:
         if enterprise_id != current_user.enterprise_id:
